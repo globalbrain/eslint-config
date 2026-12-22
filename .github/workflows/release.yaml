@@ -16,27 +16,26 @@ jobs:
   plan:
     if: github.repository == 'globalbrain/eslint-config' && github.event_name == 'push'
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
     outputs:
       ready: ${{ steps.check.outputs.ready }}
-      version: ${{ fromJSON(steps.check.outputs.releases || '[]')[0].version }}
+      version: ${{ steps.check.outputs.version }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
       - id: check
-        uses: brc-dd/gh-bump@v0.2.0
+        uses: brc-dd/gh-bump@v0.3.0
         with:
           command: release
           release-args: --dry-run
 
-  test:
+  release:
     needs: plan
     if: needs.plan.outputs.ready == 'true'
-    uses: $/.github/workflows/test.yaml
-
-  release:
-    needs: [plan, test]
     runs-on: ubuntu-latest
     environment:
       name: npm
@@ -45,6 +44,7 @@ jobs:
       group: gh-bump-release-${{ github.ref_name }}
       cancel-in-progress: false
     permissions:
+      actions: read
       contents: write
       id-token: write
     steps:
@@ -56,7 +56,7 @@ jobs:
         with:
           runtime: node@24
           install: false
-      - uses: brc-dd/gh-bump@v0.2.0
+      - uses: brc-dd/gh-bump@v0.3.0
         with:
           command: release
 
@@ -79,7 +79,7 @@ jobs:
         with:
           runtime: node@24
           install: false
-      - uses: brc-dd/gh-bump@v0.2.0
+      - uses: brc-dd/gh-bump@v0.3.0
         with:
           command: pr
           pr-args: ${{ inputs.bump != '' && format('--bump {0}', inputs.bump) || '' }}

@@ -1,6 +1,9 @@
 pull_request:
   title: 'release:'
 
+release:
+  wait: [test.yaml]
+
 hooks:
   post_bump:
     - pnpm build
