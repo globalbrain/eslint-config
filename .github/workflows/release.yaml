@@ -20,12 +20,12 @@ jobs:
       ready: ${{ steps.check.outputs.ready }}
       version: ${{ fromJSON(steps.check.outputs.releases || '[]')[0].version }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
       - id: check
-        uses: brc-dd/gh-bump@dc75bbdca7a6bba880a87448f9a5309b2dc1390e7cd702ceacc432cb343fcc75 # v0.2.0
+        uses: brc-dd/gh-bump@v0.2.0
         with:
           command: release
           release-args: --dry-run
@@ -48,21 +48,22 @@ jobs:
       contents: write
       id-token: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: pnpm/setup@fbda4c85fc2e1e08721cd8763afea8f48d60f024 # v3.0.0
+      - uses: pnpm/setup@v3.0.0
         with:
           runtime: node@24
+          cache: true
           install: false
-      - uses: brc-dd/gh-bump@dc75bbdca7a6bba880a87448f9a5309b2dc1390e7cd702ceacc432cb343fcc75 # v0.2.0
+      - uses: brc-dd/gh-bump@v0.2.0
         with:
           command: release
 
   pr:
     needs: release
-    if: ${{ !cancelled() && github.repository == 'globalbrain/eslint-config' }}
+    if: ${{ !cancelled() && needs.release.result != 'failure' && github.repository == 'globalbrain/eslint-config' }}
     runs-on: ubuntu-latest
     concurrency:
       group: gh-bump-pr-${{ github.ref_name }}
@@ -71,15 +72,16 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: pnpm/setup@fbda4c85fc2e1e08721cd8763afea8f48d60f024 # v3.0.0
+      - uses: pnpm/setup@v3.0.0
         with:
           runtime: node@24
+          cache: true
           install: false
-      - uses: brc-dd/gh-bump@dc75bbdca7a6bba880a87448f9a5309b2dc1390e7cd702ceacc432cb343fcc75 # v0.2.0
+      - uses: brc-dd/gh-bump@v0.2.0
         with:
           command: pr
           pr-args: ${{ inputs.bump != '' && format('--bump {0}', inputs.bump) || '' }}
