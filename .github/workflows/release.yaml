@@ -9,8 +9,7 @@ on:
         description: patch, minor, major, prepatch, preminor, premajor, prerelease, or an explicit version
         type: string
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   plan:
