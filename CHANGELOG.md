@@ -1,3 +1,11 @@
+# Changelog
+
+## [4.1.0](https://github.com/globalbrain/eslint-config/compare/v4.0.0...v4.1.0) (2026-12-22)
+
+### Features
+
+- update to `@antfu/eslint-config` v10 ([4644bbf](https://github.com/globalbrain/eslint-config/commit/4644bbf98e45881a138f8efdad8f33f5be073cc2))
+
 ## [4.0.0](https://github.com/globalbrain/eslint-config/compare/v3.1.0...v4.0.0) (2026-09-29)
 
 ### ⚠ BREAKING CHANGES
