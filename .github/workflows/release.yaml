@@ -55,7 +55,6 @@ jobs:
       - uses: pnpm/setup@v3.0.0
         with:
           runtime: node@24
-          cache: true
           install: false
       - uses: brc-dd/gh-bump@v0.2.0
         with:
@@ -79,7 +78,6 @@ jobs:
       - uses: pnpm/setup@v3.0.0
         with:
           runtime: node@24
-          cache: true
           install: false
       - uses: brc-dd/gh-bump@v0.2.0
         with:
