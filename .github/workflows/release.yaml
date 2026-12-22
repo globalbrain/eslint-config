@@ -3,28 +3,83 @@ name: Release
 on:
   push:
     branches: [main]
-    paths: [package.json, .github/workflows/release.yaml]
   workflow_dispatch:
     inputs:
-      version:
+      bump:
         description: patch, minor, major, prepatch, preminor, premajor, prerelease, or an explicit version
-        required: true
         type: string
 
-concurrency: release
+permissions:
+  contents: read
 
 jobs:
+  plan:
+    if: github.repository == 'globalbrain/eslint-config' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+      version: ${{ fromJSON(steps.check.outputs.releases || '[]')[0].version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: check
+        uses: brc-dd/gh-bump@dc75bbdca7a6bba880a87448f9a5309b2dc1390e7cd702ceacc432cb343fcc75 # v0.2.0
+        with:
+          command: release
+          release-args: --dry-run
+
+  test:
+    needs: plan
+    if: needs.plan.outputs.ready == 'true'
+    uses: $/.github/workflows/test.yaml
+
   release:
-    if: github.repository == 'globalbrain/eslint-config'
-    uses: globalbrain/hado/.github/workflows/release.reusable.yaml@556458ffbe94c080414cd22a7d905cb9fa2c81cc # v0.22.10
-    with:
-      version: ${{ inputs.version }}
-      setup: pnpm build
-      publish: pnpm publish --access public
-      environment: npm
-      environment_url: https://npmx.dev/package/@globalbrain/eslint-config/v/{0}
+    needs: [plan, test]
+    runs-on: ubuntu-latest
+    environment:
+      name: npm
+      url: https://npmx.dev/package/@globalbrain/eslint-config/v/${{ needs.plan.outputs.version }}
+    concurrency:
+      group: gh-bump-release-${{ github.ref_name }}
+      cancel-in-progress: false
     permissions:
-      actions: read
       contents: write
       id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/setup@fbda4c85fc2e1e08721cd8763afea8f48d60f024 # v3.0.0
+        with:
+          runtime: node@24
+          install: false
+      - uses: brc-dd/gh-bump@dc75bbdca7a6bba880a87448f9a5309b2dc1390e7cd702ceacc432cb343fcc75 # v0.2.0
+        with:
+          command: release
+
+  pr:
+    needs: release
+    if: ${{ !cancelled() && github.repository == 'globalbrain/eslint-config' }}
+    runs-on: ubuntu-latest
+    concurrency:
+      group: gh-bump-pr-${{ github.ref_name }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
       pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/setup@fbda4c85fc2e1e08721cd8763afea8f48d60f024 # v3.0.0
+        with:
+          runtime: node@24
+          install: false
+      - uses: brc-dd/gh-bump@dc75bbdca7a6bba880a87448f9a5309b2dc1390e7cd702ceacc432cb343fcc75 # v0.2.0
+        with:
+          command: pr
+          pr-args: ${{ inputs.bump != '' && format('--bump {0}', inputs.bump) || '' }}
